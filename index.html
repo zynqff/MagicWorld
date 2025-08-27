@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Магический рейтинг способностей по сложности</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+        html, body {
+            scroll-behavior: smooth;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        
+        .main-container {
+            transition: background-color 0.3s, box-shadow 0.3s;
+        }
+
+        .card {
+            display: flex;
+            align-items: center;
+            padding: 1rem;
+            border-radius: 1rem;
+            gap: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+
+        .card::before {
+            content: var(--emoji);
+            margin-right: 0.75rem;
+            font-size: 1.25rem;
+            line-height: 1.4;
+        }
+
+        .theme-toggle {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 2.5rem;
+            height: 2.5rem;
+            border-radius: 9999px;
+            cursor: pointer;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .theme-toggle:hover {
+            transform: scale(1.1);
+        }
+        
+        .card-text-container {
+            color: white;
+        }
+
+        /* Стили для интерактивной карты */
+        #map-container {
+            position: relative;
+            width: 100%;
+            padding-bottom: 75%; /* Сохраняет соотношение сторон 4:3 */
+            max-width: 1000px;
+            margin: auto;
+        }
+        #map-container img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            user-select: none;
+            -webkit-user-drag: none;
+        }
+        .hotspot {
+            position: absolute;
+            cursor: pointer;
+            background-color: transparent;
+            border-radius: 50%;
+            transition: background-color 0.3s ease;
+        }
+        .hotspot:hover {
+            background-color: rgba(255, 255, 255, 0.4);
+        }
+        .hidden {
+            display: none;
+        }
+        .enemy-link {
+            text-decoration: underline;
+            cursor: pointer;
+            color: #a78bfa; /* Цвет ссылки, например, фиолетовый */
+            transition: color 0.2s ease;
+        }
+        .enemy-link:hover {
+            color: #c4b5fd;
+        }
+        .lang-switcher {
+            cursor: pointer;
+            text-decoration: none;
+            transition: text-decoration 0.3s;
+        }
+        .lang-switcher.active {
+            text-decoration: underline;
+            font-weight: bold;
+        }
+        .ranking-option-btn {
+            color: white;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-100 flex flex-col items-center justify-center min-h-screen p-4">
+
+    <!-- Основной контейнер с новым заголовком -->
+    <div class="main-container p-8 max-w-7xl w-full rounded-3xl shadow-xl bg-white dark:bg-gray-800">
+        
+        <!-- Заголовок и кнопка переключения темы -->
+        <div class="relative flex justify-center items-center mb-4">
+            <h1 data-lang-key="mainTitle" class="text-4xl md:text-5xl lg:text-6xl font-extrabold text-center">
+                Великие Стихии Мира
+            </h1>
+            <button id="theme-toggle" class="theme-toggle absolute right-0 top-0 text-xl bg-gray-200 dark:bg-gray-700 dark:text-gray-300">
+                ☀️
+            </button>
+        </div>
+        <p data-lang-key="mainSubtitle" class="text-md sm:text-lg text-gray-600 dark:text-gray-400 text-center mb-8 max-w-3xl mx-auto">
+            В самом сердце мироздания лежат могущественные стихии, каждая из которых обладает уникальной силой и влияет на все сущее. Они — строительные блоки реальности, и понимание их сути открывает безграничные возможности.
+        </p>
+
+        <!-- Основная область с карточками и детальным контентом -->
+        <div class="flex flex-col md:flex-row gap-8">
+            <!-- Панель с карточками стихий -->
+            <div class="w-full md:w-1/3 space-y-4">
+                <h2 data-lang-key="categoriesTitle" class="text-3xl font-extrabold text-center mt-4 mb-2">Категории</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-4">
+                    <div class="card earth-card bg-green-500" style="--emoji: '🌱';" onclick="showDetails('Земля')">
+                        <div class="card-text-container">
+                            <h3 data-lang-key="cardEarthTitle" class="font-bold text-lg">Земля</h3>
+                            <p data-lang-key="cardEarthDesc" class="text-sm">Элемент стабильности и жизни.</p>
+                        </div>
+                    </div>
+                    <div class="card fire-card bg-red-500" style="--emoji: '🔥';" onclick="showDetails('Огонь')">
+                        <div class="card-text-container">
+                            <h3 data-lang-key="cardFireTitle" class="font-bold text-lg">Огонь</h3>
+                            <p data-lang-key="cardFireDesc" class="text-sm">Элемент силы и разрушения.</p>
+                        </div>
+                    </div>
+                    <div class="card air-card bg-blue-500" style="--emoji: '🌬️';" onclick="showDetails('Ветер')">
+                        <div class="card-text-container">
+                            <h3 data-lang-key="cardWindTitle" class="font-bold text-lg">Ветер</h3>
+                            <p data-lang-key="cardWindDesc" class="text-sm">Элемент скорости и свободы.</p>
+                        </div>
+                    </div>
+                    <div class="card ice-card bg-sky-400" style="--emoji: '❄️';" onclick="showDetails('Лед')">
+                        <div class="card-text-container">
+                            <h3 data-lang-key="cardIceTitle" class="font-bold text-lg">Лед</h3>
+                            <p data-lang-key="cardIceDesc" class="text-sm">Элемент холода и стагнации.</p>
+                        </div>
+                    </div>
+                    <div class="card light-card bg-amber-500" style="--emoji: '☀️';" onclick="showDetails('Свет')">
+                        <div class="card-text-container">
+                            <h3 data-lang-key="cardLightTitle" class="font-bold text-lg">Свет</h3>
+                            <p data-lang-key="cardLightDesc" class="text-sm">Элемент света и жизни.</p>
+                        </div>
+                    </div>
+                    <div class="card shadow-card bg-gray-600" style="--emoji: '🌑';" onclick="showDetails('Тень')">
+                        <div class="card-text-container">
+                            <h3 data-lang-key="cardShadowTitle" class="font-bold text-lg">Тень</h3>
+                            <p data-lang-key="cardShadowDesc" class="text-sm">Элемент тьмы и таинственности.</p>
+                        </div>
+                    </div>
+                    <div class="card time-card bg-purple-500" style="--emoji: '⏳';" onclick="showDetails('Время')">
+                        <div class="card-text-container">
+                            <h3 data-lang-key="cardTimeTitle" class="font-bold text-lg">Время</h3>
+                            <p data-lang-key="cardTimeDesc" class="text-sm">Элемент течения и изменений.</p>
+                        </div>
+                    </div>
+                    <div class="card mist-gas-card bg-slate-400" style="--emoji: '🌫️';" onclick="showDetails('Туман')">
+                        <div class="card-text-container">
+                            <h3 data-lang-key="cardMistTitle" class="font-bold text-lg">Туман</h3>
+                            <p data-lang-key="cardMistDesc" class="text-sm">Элемент скрытности и неопределенности.</p>
+                        </div>
+                    </div>
+                    <div class="card artifact-card bg-green-700" style="--emoji: '🔮';" onclick="showDetails('Артефакты')">
+                        <div class="card-text-container">
+                            <h3 data-lang-key="cardArtifactsTitle" class="font-bold text-lg">Артефакты</h3>
+                            <p data-lang-key="cardArtifactsDesc" class="text-sm">Предметы силы и древних знаний.</p>
+                        </div>
+                    </div>
+                    <div class="card map-card bg-amber-700" style="--emoji: '🗺️';" onclick="showDetails('Карта')">
+                        <div class="card-text-container">
+                            <h3 data-lang-key="cardMapTitle" class="font-bold text-lg">Карта</h3>
+                            <p data-lang-key="cardMapDesc" class="text-sm">Интерактивная карта мира.</p>
+                        </div>
+                    </div>
+                    <div class="card ranking-card bg-slate-600" style="--emoji: '🏆';" onclick="showDetails('Рейтинг Способностей')">
+                        <div class="card-text-container">
+                            <h3 data-lang-key="cardAbilityRankingTitle" class="font-bold text-lg">Рейтинг Способностей</h3>
+                            <p data-lang-key="cardAbilityRankingDesc" class="text-sm">Оценка силы и полезности стихий.</p>
+                        </div>
+                    </div>
+                    <div class="card ranking-element-card bg-violet-600" style="--emoji: '⭐';" onclick="showDetails('Рейтинг Стихий')">
+                        <div class="card-text-container">
+                            <h3 data-lang-key="cardElementRankingTitle" class="font-bold text-lg">Рейтинг Стихий</h3>
+                            <p data-lang-key="cardElementRankingDesc" class="text-sm">Сравнение стихий по <b>сложности освоения</b>.</p>
+                        </div>
+                    </div>
+                    <div class="card support-card bg-cyan-500" style="--emoji: '🎧';" onclick="showDetails('Поддержка')">
+                        <div class="card-text-container">
+                            <h3 data-lang-key="cardSupportTitle" class="font-bold text-lg">Поддержка</h3>
+                            <p data-lang-key="cardSupportDesc" class="text-sm">Свяжитесь с нами для помощи.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Область для отображения подробной информации -->
+            <div class="w-full md:w-2/3 bg-gray-50 p-6 md:p-8 rounded-3xl shadow-inner dark:bg-gray-700">
+                <div id="detail-content-container" class="opacity-0 transition-opacity duration-300">
+                    <p data-lang-key="selectElementPrompt" class="text-gray-500 dark:text-gray-400 text-center text-lg italic mt-12">
+                        Выберите стихию, чтобы увидеть подробное описание.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <footer class="text-center mt-8 text-gray-500 dark:text-gray-400">
+        <a href="#" id="lang-ru" class="lang-switcher">Русский</a> |
+        <a href="#" id="lang-en" class="lang-switcher">English</a>
+    </footer>
+
+
+    <!-- JavaScript для обработки кликов и отображения контента -->
+    <script>
+        let currentDetailView = null;
+        let currentLanguage = 'ru';
+
+        const languageData = {
+            ru: {
+                mainTitle: "Великие Стихии Мира",
+                mainSubtitle: "В самом сердце мироздания лежат могущественные стихии, каждая из которых обладает уникальной силой и влияет на все сущее. Они — строительные блоки реальности, и понимание их сути открывает безграничные возможности.",
+                categoriesTitle: "Категории",
+                cardEarthTitle: "Земля",
+                cardEarthDesc: "Элемент стабильности и жизни.",
+                cardFireTitle: "Огонь",
+                cardFireDesc: "Элемент силы и разрушения.",
+                cardWindTitle: "Ветер",
+                cardWindDesc: "Элемент скорости и свободы.",
+                cardIceTitle: "Лед",
+                cardIceDesc: "Элемент холода и стагнации.",
+                cardLightTitle: "Свет",
+                cardLightDesc: "Элемент света и жизни.",
+                cardShadowTitle: "Тень",
+                cardShadowDesc: "Элемент тьмы и таинственности.",
+                cardTimeTitle: "Время",
+                cardTimeDesc: "Элемент течения и изменений.",
+                cardMistTitle: "Туман",
+                cardMistDesc: "Элемент скрытности и неопределенности.",
+                cardArtifactsTitle: "Артефакты",
+                cardArtifactsDesc: "Предметы силы и древних знаний.",
+                cardMapTitle: "Карта",
+                cardMapDesc: "Интерактивная карта мира.",
+                cardAbilityRankingTitle: "Рейтинг Способностей",
+                cardAbilityRankingDesc: "Оценка силы и полезности стихий.",
+                cardElementRankingTitle: "Рейтинг Стихий",
+                cardElementRankingDesc: "Сравнение стихий по <b>сложности освоения</b>.",
+                cardSupportTitle: "Поддержка",
+                cardSupportDesc: "Свяжитесь с нами для помощи.",
+                selectElementPrompt: "Выберите стихию, чтобы увидеть подробное описание.",
+                keyAbilities: "Ключевые способности:",
+                
+                detailFireTitle: "Стихия Огня",
+                detailFireDesc: "Огонь — это сила преобразования, страсти и разрушения, но также и созидания. Он символизирует энергию, волю и способность к быстрому изменению. Маги Огня — прирожденные лидеры, чья энергия столь же заразительна, сколь и потенциально опасна.",
+                pyrokinesis: "Пирокинез:",
+                pyrokinesisDesc: "Генерация и полный контроль над пламенем – от искры до бушующего пожара.",
+                heatWaves: "Тепловые волны:",
+                heatWavesDesc: "Создание мощных потоков тепла, способных расплавлять металлы или иссушать влагу.",
+                fireShields: "Огненные щиты:",
+                fireShieldsDesc: "Формирование защитных барьеров из пламени, отражающих физические и магические атаки.",
+                energyBurst: "Энергетический всплеск:",
+                energyBurstDesc: "Усиление собственных физических и магических способностей за счет внутренней энергии огня.",
+                illusions: "Иллюзии:",
+                illusionsDesc: "Создание мерцающих, обманчивых образов, использующих свет и жар.",
+                
+                detailEarthTitle: "Стихия Земли и Растений",
+                detailEarthDesc: "Земля — это фундамент, стабильность, рост и изобилие. Её магия связана с прочностью, выносливостью и жизненной силой природы. Владельцы этой стихии надежны, терпеливы и обладают глубокой связью с природным миром.",
+                geokinesis: "Геокинез:",
+                geokinesisDesc: "Управление элементами земли – камни, почва, минералы. Создание барьеров, земляных ловушек, формирование рельефа.",
+                phytokinesis: "Фитокинез:",
+                phytokinesisDesc: "Контроль над растениями – ускорение их роста, управление лианами, корнями и ветками для защиты или нападения.",
+                healing: "Целительство:",
+                healingDesc: "Использование жизненной энергии земли и растений для восстановления здоровья и заживления ран.",
+                strengthEnhancement: "Усиление прочности:",
+                strengthEnhancementDesc: "Придание объектам или себе небывалой твердости и устойчивости.",
+                animation: "Оживление:",
+                animationDesc: "Временное оживление элементов земли (камней, растений) для создания помощников.",
+                
+                detailIceTitle: "Стихия Льда и Снега",
+                detailIceDesc: "Лёд — это покой, защита, чистота и кристаллизация. Её магия позволяет останавливать движение, замораживать материю и создавать прекрасные, но опасные структуры. Маги Льда обладают хладнокровием и точностью.",
+                cryokinesis: "Криокинез:",
+                cryokinesisDesc: "Генерация и контроль над льдом и снегом – создание снежных вихрей, ледяных шипов, ледяных стен.",
+                freezing: "Заморозка:",
+                freezingDesc: "Способность мгновенно понижать температуру, замораживая объекты или замедляя противников.",
+                iceConstructs: "Ледяные конструкции:",
+                iceConstructsDesc: "Формирование сложных и прочных сооружений из льда для обороны или нападения.",
+                heatAbsorption: "Поглощение тепла:",
+                heatAbsorptionDesc: "Использование холода для истощения энергии противника или гашения огня.",
+                camouflage: "Маскировка:",
+                camouflageDesc: "Слияние с заснеженной местностью, создание морозных туманов для сокрытия.",
+
+                detailLightTitle: "Стихия Света",
+                detailLightDesc: "Свет — это чистота, истина, исцеление и озарение. Эта стихия, приносящая ясность, защищающая от тьмы и восстанавливающая гармонию. Маги Света – носители надежды, способные изгонять зло и дарить исцеление.",
+                luminokinesis: "Люминокинез:",
+                luminokinesisDesc: "Генерация и полный контроль света – от мягкого сияния до ослепительных вспышек.",
+                lightHealing: "Исцеление:",
+                lightHealingDesc: "Способность восстанавливать жизненные силы, залечивать раны и очищать от негативных воздействий.",
+                detection: "Обнаружение:",
+                detectionDesc: "Рассеивание иллюзий, выявление скрытых объектов или существ с помощью яркого света.",
+                lightConstructs: "Световые конструкции:",
+                lightConstructsDesc: "Создание 'твёрдых' объектов или барьеров из концентрированного света.",
+                flight: "Полет:",
+                flightDesc: "Способность парить и перемещаться в воздухе, используя внутреннюю энергию света.",
+
+                detailWindTitle: "Стихия Ветра",
+                detailWindDesc: "Ветер – это свобода, скорость, изменение и незримая сила. Он повсюду, и его магия позволяет влиять на потоки энергии и информации. Владеющие этой стихией легки и неуловимы, они мастера маневра и стратегии.",
+                aerokinesis: "Аэрокинез:",
+                aerokinesisDesc: "Управление ветром и воздушными потоками – от легкого бриза до разрушительных ураганов.",
+                levitation: "Полет и левитация:",
+                levitationDesc: "Способность парить и перемещаться в воздухе без опоры на землю, а также поднимать в воздух других.",
+                teleportation: "Телепортация:",
+                teleportationDesc: "Мгновенное перемещение на значительные расстояния.",
+                airBarriers: "Воздушные барьеры:",
+                airBarriersDesc: "Создание невидимых, но прочных щитов из сжатого воздуха.",
+                invisibility: "Невидимость:",
+                invisibilityDesc: "Способность сливаться с окружающей средой, становясь полностью незаметным.",
+
+                detailMistTitle: "Стихия Тумана и Газа",
+                detailMistDesc: "Туман и Газ – это стихия скрытности, изменчивости и контроля над пространством. Она позволяет манипулировать мельчайшими частицами, делая владельца неуловимым и опасным. Маги Тумана и Газа – мастера обмана и внезапных атак.",
+                mistInvisibility: "Невидимость:",
+                mistInvisibilityDesc: "Окружает себя туманом/газом для преломления света, становясь невидимым или искаженным.",
+                mistShield: "Щит/Барьер:",
+                mistShieldDesc: "Уплотняет туман/газ, формируя временные защитные барьеры.",
+                slowing: "Замедление:",
+                slowingDesc: "Создает густой туман, снижающий видимость и замедляющий противников.",
+                poisoning: "Отравление/Удушение:",
+                poisoningDesc: "Создает удушающие или ядовитые газы.",
+                mistTeleportation: "Телепортация:",
+                mistTeleportationDesc: "Мгновенно превращается в облако тумана, быстро перемещается и материализуется.",
+
+                detailShadowTitle: "Стихия Тени (или Тьмы)",
+                detailShadowDesc: "Тень — это скрытность, тайны, поглощение и потенциал. Она не является злом, но представляет собой отсутствие света, что дает ей уникальные возможности для манипуляции восприятием и пространством. Владеющие этой стихией мастера интриг и обмана.",
+                shadowControl: "Управление тенью:",
+                shadowControlDesc: "Манипуляция существующими тенями для создания ложных, обманчивых образов или временных теневых клонов.",
+                lightAbsorption: "Поглощение света:",
+                lightAbsorptionDesc: "Создание зон полной тьмы, где свет не проникает, скрывая все внутри.",
+                shadowTeleportation: "Теневая телепортация:",
+                shadowTeleportationDesc: "Мгновенное перемещение из одной тени в другую, независимо от расстояния.",
+                shadowIllusions: "Иллюзии:",
+                shadowIllusionsDesc: "Создание реалистичных иллюзий, основанных на дезориентации, искажении света и тени, для обмана чувств противника.",
+                shadowAttacks: "Атаки:",
+                shadowAttacksDesc: "Использование концентрированной тени для создания атакующих сгустков или усиления физических атак.",
+
+                detailTimeTitle: "Стихия Времени",
+                detailTimeDesc: "Стихия Времени – это высшая форма контроля, баланса и вечности. Она не связана напрямую с природными элементами, но является фундаментальной силой мироздания. Владельцы этой стихии – редкие и могущественные существа, призванные поддерживать порядок во вселенной.",
+                timeManipulation: "Манипуляция временем:",
+                timeManipulationDesc: "Уникальная способность замедлять, ускорять или даже останавливать время для отдельных объектов или целых областей.",
+                timeTravel: "Путешествия во времени:",
+                timeTravelDesc: "Перемещение в прошлое или будущее, хотя такие действия всегда несут риск временных парадоксов.",
+                timelineVision: "Видение временных линий:",
+                timelineVisionDesc: "Способность просматривать различные варианты будущего и прошлого событий, связанные с определенными действиями.",
+                continuumProtection: "Защита континуума:",
+                continuumProtectionDesc: "Предотвращение и исправление нарушений во временном потоке.",
+                restoration: "Восстановление:",
+                restorationDesc: "Возможность 'откатить' события назад на короткий промежуток, чтобы исправить ошибку или предотвратить катастрофу.",
+
+                detailArtifactsTitle: "Артефакты",
+                detailArtifactsDesc: "Артефакты – это могущественные предметы, созданные древними магами, богами или самой природой. Они несут в себе концентрированную энергию стихий и предоставляют своим владельцам уникальные способности, выходящие за рамки обычных магических талантов.",
+                exampleArtifacts: "Примеры артефактов:",
+                windCrystal: "Кристалл Ветра:",
+                windCrystalDesc: "Позволяет владельцу управлять воздушными потоками для ускоренного перемещения или создания защитных щитов.",
+                eternityShield: "Щит Вечности:",
+                eternityShieldDesc: "Артефакт времени, который может на короткий срок останавливать или замедлять время для защиты владельца от атак.",
+                flameBlade: "Клинок Пламени:",
+                flameBladeDesc: "Меч, пропитанный энергией огня, который усиливает физические атаки, нанося дополнительный урон огнём.",
+                protectionScroll: "Свиток Защиты:",
+                protectionScrollDesc: "Древний артефакт, содержащий заклинание, которое создает мощный барьер из стихии земли, непроницаемый для физических атак.",
+
+                abilityRankingTitle: "Выберите рейтинг сложности:",
+                mostDifficult: "Наиболее сложные",
+                medium: "Средние",
+                basic: "Базовые",
+                selectDifficultyPrompt: "Выберите категорию сложности, чтобы увидеть рейтинг способностей.",
+
+                elementRankingTitle: "Рейтинг Стихий",
+                elementRankingDesc: "В мире магии каждая стихия обладает безграничной силой и потенциалом. Ни одна из них не является слабее другой, их 'сила' просто проявляется по-разному. Этот рейтинг показывает не превосходство, а <b>сложность освоения</b>, на всех этапах.",
+                selectElementDifficultyPrompt: "Выберите категорию сложности, чтобы увидеть рейтинг стихий.",
+
+                supportTitle: "Поддержка",
+                supportDesc: "Если у вас возникли вопросы, предложения или вы обнаружили ошибку, наша команда поддержки всегда готова помочь. Свяжитесь с нами, используя контактные данные ниже.",
+                contactUs: "Свяжитесь с нами:",
+                email: "Электронная почта:",
+                telegram: "Telegram:",
+                feedbackForm: "Форма обратной связи:",
+                feedbackFormDesc: "Заполните нашу форму, и мы ответим в течение 24 часов.",
+                
+                mapTitle: "Интерактивная карта",
+                mapSubtitle: "Нажмите на мир, чтобы увидеть подробную карту",
+                backToMap: "Вернуться к карте",
+                enemy: "Враг:",
+                worldsData: {
+                    'living-earth': { name: 'Живая Земля', detailedImage: 'https://i.postimg.cc/76d3q1Rj/Living-Island.png', description: `Мир, где природа обладает собственным разумом и силой. Древние, мудрые деревья-гиганты, леса которых светятся мягким, зелёным светом, переплетаются с величественными горами из сияющих кристаллов. Загадочные подземные пещеры ведут к сердцу планеты, наполненному чистой энергией. Основные враги: <span class="enemy-link" data-enemy-id="каменные големы">каменные големы</span>, <span class="enemy-link" data-enemy-id="ожившие корни деревьев">ожившие корни деревьев</span>, <span class="enemy-link" data-enemy-id="элементали земли">элементали земли</span>, <span class="enemy-link" data-enemy-id="древесные элементали">древесные элементали</span>, <span class="enemy-link" data-enemy-id="кристаллические пауки">кристаллические пауки</span>.` },
+                    'eternal-flame-1': { name: 'Вечное Пламя', detailedImage: 'https://i.postimg.cc/1Xw1BQNX/Eternal-Flame.png', description: `Мир, постоянно охваченный жаром и пламенем. Небо здесь всегда затянуто пеплом, а воздух дрожит от зноя. Потоки расплавленной лавы текут, как реки, вырезая новые ландшафты. Жизнь здесь существует в самых экстремальных формах, адаптируясь к непрерывной огненной буре. Основные враги: <span class="enemy-link" data-enemy-id="огненные элементали">огненные элементали</span>, <span class="enemy-link" data-enemy-id="лавовые скорпионы">лавовые скорпионы</span>, <span class="enemy-link" data-enemy-id="фениксы-охотники">фениксы-охотники</span>, <span class="enemy-link" data-enemy-id="огненные драконы">огненные драконы</span>, <span class="enemy-link" data-enemy-id="пироманты-отступники">пироманты-отступники</span>.` },
+                    'eternal-flame-2': { name: 'Вечное Пламя', detailedImage: 'https://i.postimg.cc/1Xw1BQNX/Eternal-Flame.png', description: `Мир, постоянно охваченный жаром и пламенем. Небо здесь всегда затянуто пеплом, а воздух дрожит от зноя. Потоки расплавленной лавы текут, как реки, вырезая новые ландшафты. Жизнь здесь существует в самых экстремальных формах, адаптируясь к непрерывной огненной буре. Основные враги: <span class="enemy-link" data-enemy-id="огненные элементали">огненные элементали</span>, <span class="enemy-link" data-enemy-id="лавовые скорпионы">лавовые скорпионы</span>, <span class="enemy-link" data-enemy-id="фениксы-охотники">фениксы-охотники</span>, <span class="enemy-link" data-enemy-id="огненные драконы">огненные драконы</span>, <span class="enemy-link" data-enemy-id="пироманты-отступники">пироманты-отступники</span>.` },
+                    'floating-islands': { name: 'Парящие Острова', detailedImage: 'https://i.postimg.cc/4xC8f0Yw/Gemini-Generated-Image-xtzqimxtzqimxtzq.png', description: `Королевство, состоящее из сотен островов, которые свободно парят в небе. Под ними простирается бесконечная пустота, а над ними — кристально-чистое небо. Между островами можно перемещаться по невидимым магическим мостам, но сильные ветра и коварные воздушные потоки делают это опасным. Основные враги: <span class="enemy-link" data-enemy-id="воздушные элементали">воздушные элементали</span>, <span class="enemy-link" data-enemy-id="химеры">химеры</span>, <span class="enemy-link" data-enemy-id="небесные стражи">небесные стражи</span>, <span class="enemy-link" data-enemy-id="гарпии">гарпии</span>, <span class="enemy-link" data-enemy-id="штормовые духи">штормовые духи</span>.` },
+                    'icy-silence': { name: 'Ледяное Безмолвие', detailedImage: 'https://i.postimg.cc/66jMjSh5/Icy-Silence.png', description: `Мир, где всё застыло во времени, покрытое вечным льдом и снегом. Холод здесь настолько сильный, что может заморозить даже магию. Величественные ледяные шпили и кристальные пещеры, которые отражают свет, создают завораживающую, но смертельно опасную красоту. Основные враги: <span class="enemy-link" data-enemy-id="ледяные големы">ледяные големы</span>, <span class="enemy-link" data-enemy-id="морозные духи">морозные духи</span>, <span class="enemy-link" data-enemy-id="снежные лисы">снежные лисы</span>, <span class="enemy-link" data-enemy-id="ледяные элементали">ледяные элементали</span>, <span class="enemy-link" data-enemy-id="снежные великаны">снежные великаны</span>.` },
+                    'celestial-radiance': { name: 'Небесное Сияние', detailedImage: 'https://i.postimg.cc/3rCGSDC8/Celeststial-Radiance.png', description: `Мир, залитый чистым, целительным светом. Каждая частица здесь наполнена сиянием и покоем. Однако, этому миру угрожают неумолимые, живые тени, что медленно поглощают сияние и превращают его в пустоту. Путешественникам здесь нужно не только выживать, но и активно бороться с тьмой, восстанавливая утраченный свет. Основные враги: <span class="enemy-link" data-enemy-id="теневые создания">теневые создания</span>, <span class="enemy-link" data-enemy-id="пожиратели света">пожиратели света</span>, <span class="enemy-link" data-enemy-id="тёмные аватара">тёмные аватара</span>, <span class="enemy-link" data-enemy-id="призрачные хищники">призрачные хищники</span>, <span class="enemy-link" data-enemy-id="поглотители души">поглотители души</span>.` },
+                    'eternal-night': { name: 'Вечная Ночь', detailedImage: 'https://i.postimg.cc/bN12DSdc/Eternal-Night.png', description: `Мир, погружённый в глубокую, непроглядную тень. Здесь нет солнца, только тусклое свечение звёзд и светящиеся грибы, которые создают призрачные тропы. Местные обитатели адаптировались к жизни во тьме, став невидимыми или используя собственное свечение для охоты. Основные враги: <span class="enemy-link" data-enemy-id="теневые создания">теневые создания</span>, <span class="enemy-link" data-enemy-id="призраки">призраки</span>, <span class="enemy-link" data-enemy-id="ночные рыцари">ночные рыцари</span>, <span class="enemy-link" data-enemy-id="кошмары">кошмары</span>, <span class="enemy-link" data-enemy-id="вампиры">вампиры</span>.` },
+                    'misty-dreams': { name: 'Туманные Сны', detailedImage: 'https://placehold.co/800x600/95a5a6/1c2826?text=Туманные+Сны', description: `Место, где реальность и иллюзии сливаются в единое целое. Постоянный, густой туман меняет очертания ландшафта, превращая деревья в замки, а реки — в дорожки из облаков. Путешественникам очень сложно здесь ориентироваться, и они рискуют навсегда заблудиться в лабиринте собственных снов. Основные враги: <span class="enemy-link" data-enemy-id="туманные существа">туманные существа</span>, <span class="enemy-link" data-enemy-id="химеры">химеры</span>, <span class="enemy-link" data-enemy-id="иллюзорные звери">иллюзорные звери</span>, <span class="enemy-link" data-enemy-id="фантомные стражи">фантомные стражи</span>, <span class="enemy-link" data-enemy-id="сирены">сирены</span>.` },
+                    'temporal-continuum': { name: 'Временной Континуум', detailedImage: 'https://placehold.co/800x600/8e44ad/ecf0f1?text=Временной+Континуум', description: `Загадочное измерение, где время течёт по своим законам. Некоторые области застыли в прошлом, другие — опережают настоящее. Путешествия здесь требуют особой осторожности: один неверный шаг может отправить вас на века назад или вперёд. Основные враги: <span class="enemy-link" data-enemy-id="существа, способные управлять временем">существа, способные управлять временем</span>, <span class="enemy-link" data-enemy-id="темпоральные призраки">темпоральные призраки</span>, <span class="enemy-link" data-enemy-id="хроно-хищники">хроно-хищники</span>, <span class="enemy-link" data-enemy-id="призраки прошлого">призраки прошлого</span>, <span class="enemy-link" data-enemy-id="парадоксы времени">парадоксы времени</span>.` },
+                },
+                enemiesData: {
+                    'каменные големы': { name: 'Каменный голем', info: 'Эти гигантские существа, созданные из оживших скал, обладают невероятной силой и устойчивостью к физическому урону. Их слабое место — магические атаки и удары по кристаллическим наростам на их теле.' },
+                    'ожившие корни деревьев': { name: 'Ожившие корни деревьев', info: 'Коварные и быстрые, они могут появляться из-под земли и опутывать противника. Лучшая тактика — использовать огонь, чтобы быстро их уничтожить.' },
+                    'элементали земли': { name: 'Элементаль земли', info: 'Создания из чистой стихии земли. Могут призывать камни и вызывать небольшие землетрясения. Уязвимы к атакам водой и воздухом.' },
+                    'древесные элементали': { name: 'Древесный элементаль', info: 'Эти существа, сплетённые из лозы и листьев, сливаются с лесом. Они могут атаковать ветвями и призывать на помощь диких животных. Огонь и холод — их главные слабости.' },
+                    'кристаллические пауки': { name: 'Кристаллический паук', info: 'Огромные пауки с панцирями из мерцающих кристаллов. Они плетут невидимые сети и нападают из засады. Их укусы наносят не только физический, но и магический урон.' },
+                    'огненные элементали': { name: 'Огненный элементаль', info: 'Жаркие и быстрые существа, способные бросать огненные шары. Их можно победить, используя заклинания льда или воды.' },
+                    'лавовые скорпионы': { name: 'Лавовый скорпион', info: 'Ядовитые существа, живущие в лаве. Их панцирь невероятно прочен, но их ядовитое жало можно использовать против них самих, если направить атаку магией воды.' },
+                    'фениксы-охотники': { name: 'Феникс-охотник', info: 'Эти хищные птицы, состоящие из пламени, парят над ландшафтом и нападают с воздуха. Они могут восстанавливать здоровье, возвращаясь из пепла, поэтому их нужно уничтожить с одного удара.' },
+                    'огненные драконы': { name: 'Огненный дракон', info: 'Верховные хищники Вечного Пламени. Их огненное дыхание может сжигать целые деревни. Чтобы победить их, нужно атаковать, когда они собирают энергию для атаки, и использовать магию льда.' },
+                    'пироманты-отступники': { name: 'Пиромант-отступник', info: 'Человеческие маги, которые сошли с ума от силы огня. Они могут призывать огненных големов и создавать огненные стены. Лучшая защита — заклинания против магии.' },
+                    'воздушные элементали': { name: 'Воздушный элементаль', info: 'Невидимые и стремительные создания. Могут создавать сильные порывы ветра, которые сбивают с ног. Лучший способ борьбы — использовать магию земли или электричества.' },
+                    'химеры': { name: 'Химера', info: 'Существа, собранные из частей разных животных. Их атаки непредсказуемы, так как они могут использовать как физическую силу, так и магию. Нужно быть готовым к любой атаке.' },
+                    'небесные стражи': { name: 'Небесный страж', info: 'Эфирные существа, охраняющие древние артефакты на островах. Они могут становиться невидимыми и атаковать с помощью сгустков энергии. Их можно обнаружить только по следам магического сияния.' },
+                    'гарпии': { name: 'Гарпия', info: 'Полуженщины-полуптицы с острыми когтями и пронзительным криком, который может дезориентировать противника. Они атакуют стаями, поэтому нужно быть осторожным.' },
+                    'штормовые духи': { name: 'Штормовой дух', info: 'Сгустки энергии, которые могут вызывать молнии и торнадо. Они очень опасны на открытых пространствах. Лучшая тактика — спрятаться от них или использовать магию земли.' },
+                    'ледяные големы': { name: 'Ледяной голем', info: 'Медлительные, но очень сильные существа, созданные изо льда. Они могут замораживать противников и создавать ледяные стены. Огонь и тепло — их главное уязвимое место.' },
+                    'морозные духи': { name: 'Морозный дух', info: 'Призрачные существа, которые вытягивают тепло из противников. Они очень трудноуловимы, но их можно временно ослабить с помощью заклинаний света.' },
+                    'снежные лисы': { name: 'Снежная лиса', info: 'Быстрые и хитрые хищники, которые сливаются с окружением. Их укусы несут яд, который замедляет противника. Нужно быть очень внимательным, чтобы их заметить.' },
+                    'ледяные элементали': { name: 'Ледяной элементаль', info: 'Эти существа, состоящие из чистой воды, замороженной на лету, могут метать ледяные осколки и создавать шипы. Уязвимы к огню.' },
+                    'снежные великаны': { name: 'Снежный великан', info: 'Огромные, волосатые существа, живущие в горах. Они могут вызывать снежные лавины и швырять огромные валуны. Атаковать их нужно с расстояния.' },
+                    'теневые создания': { name: 'Теневое создание', info: 'Живые тени, которые могут изменять свою форму и проникать сквозь предметы. Их можно повредить только с помощью сильных заклинаний света или огня.' },
+                    'пожиратели света': { name: 'Пожиратель света', info: 'Эти существа поглощают свет вокруг себя, оставляя после себя полную темноту. Нужно быстро действовать, пока они не лишили вас источника света.' },
+                    'тёмные аватара': { name: 'Тёмный аватара', info: 'Воплощения тьмы. Они могут насылать проклятия и управлять разумом противника. Они очень сильны, поэтому их можно победить только с помощью мощной магии света.' },
+                    'призрачные хищники': { name: 'Призрачный хищник', info: 'Невидимые охотники, которые преследуют свою добычу. Их можно обнаружить только по мерцанию воздуха. Нужно использовать специальное оружие или заклинания.' },
+                    'поглотители души': { name: 'Поглотитель души', info: 'Магические создания, которые высасывают жизненную силу из противника. Они могут быть очень опасны, поэтому нужно держаться от них на расстоянии.' },
+                    'призраки': { name: 'Призрак', info: 'Нематериальные существа, которые могут проходить сквозь стены. Их можно повредить только специальным оружием или заклинаниями, предназначенными для борьбы с нежитью.' },
+                    'ночные рыцари': { name: 'Ночной рыцарь', info: 'Нежить, которая охраняет древние руины. Они облачены в чёрные доспехи и вооружены клинками, которые могут наносить магический урон.' },
+                    'кошмары': { name: 'Кошмар', info: 'Эти существа, состоящие из страха и боли, могут принимать любую форму. Они могут нападать на разум противника и вызывать галлюцинации.' },
+                    'вампиры': { name: 'Вампир', info: 'Быстрые и сильные существа, которые могут вытягивать кровь из противников. Они очень уязвимы к солнечному свету и серебру.' },
+                    'туманные существа': { name: 'Туманное существо', info: 'Эти существа, сплетённые из тумана, могут изменять свою форму и скрываться от противника. Их можно победить только заклинаниями, которые развеивают иллюзии.' },
+                    'иллюзорные звери': { name: 'Иллюзорный зверь', info: 'Животные, созданные из иллюзий. Они могут принимать любую форму и атаковать противника своими клыками и когтями.' },
+                    'фантомные стражи': { name: 'Фантомный страж', info: 'Невидимые защитники древних артефактов. Они могут призывать на помощь призраков и других существ.' },
+                    'сирены': { name: 'Сирена', info: 'Полурыбы-полуженщины, которые поют прекрасные песни. Их голоса могут сбивать с толку и заманивать путников в ловушки.' },
+                    'существа, способные управлять временем': { name: 'Страж времени', info: 'Эти загадочные существа могут замедлять или ускорять время вокруг себя. Единственный способ победить их — это быть быстрее и умнее, чем они.' },
+                    'темпоральные призраки': { name: 'Темпоральный призрак', info: 'Призрачные существа, которые являются отражениями из прошлого. Они могут исчезать и появляться в любой момент. Для борьбы с ними нужно использовать заклинания, стабилизирующие время.' },
+                    'хроно-хищники': { name: 'Хроно-хищник', info: 'Хищники, которые охотятся на существ, которые путешествуют во времени. Они могут телепортироваться и нападать внезапно.' },
+                    'призраки прошлого': { name: 'Призрак прошлого', info: 'Эти существа — отражения из прошлого, которые могут возвращаться в настоящее. Они могут быть очень сильными, поэтому нужно быть готовым к любой атаке.' },
+                    'парадоксы времени': { name: 'Парадокс времени', info: 'Эти существа — аномалии, которые могут искажать реальность и создавать временные петли. Их можно победить только с помощью мощной магии.' }
+                }
+            },
+            en: {
+                mainTitle: "The Great Elements of the World",
+                mainSubtitle: "In the very heart of the universe lie powerful elements, each possessing unique power and influencing all that exists. They are the building blocks of reality, and understanding their essence unlocks limitless possibilities.",
+                categoriesTitle: "Categories",
+                cardEarthTitle: "Earth",
+                cardEarthDesc: "The element of stability and life.",
+                cardFireTitle: "Fire",
+                cardFireDesc: "The element of power and destruction.",
+                cardWindTitle: "Wind",
+                cardWindDesc: "The element of speed and freedom.",
+                cardIceTitle: "Ice",
+                cardIceDesc: "The element of cold and stagnation.",
+                cardLightTitle: "Light",
+                cardLightDesc: "The element of light and life.",
+                cardShadowTitle: "Shadow",
+                cardShadowDesc: "The element of darkness and mystery.",
+                cardTimeTitle: "Time",
+                cardTimeDesc: "The element of flow and change.",
+                cardMistTitle: "Mist",
+                cardMistDesc: "The element of stealth and uncertainty.",
+                cardArtifactsTitle: "Artifacts",
+                cardArtifactsDesc: "Items of power and ancient knowledge.",
+                cardMapTitle: "Map",
+                cardMapDesc: "Interactive world map.",
+                cardAbilityRankingTitle: "Ability Ranking",
+                cardAbilityRankingDesc: "Assessment of the power and utility of elements.",
+                cardElementRankingTitle: "Element Ranking",
+                cardElementRankingDesc: "Comparison of elements by <b>mastery difficulty</b>.",
+                cardSupportTitle: "Support",
+                cardSupportDesc: "Contact us for assistance.",
+                selectElementPrompt: "Select an element to see a detailed description.",
+                keyAbilities: "Key Abilities:",
+                
+                detailFireTitle: "Element of Fire",
+                detailFireDesc: "Fire is the power of transformation, passion, and destruction, but also creation. It symbolizes energy, will, and the ability for rapid change. Fire mages are natural leaders whose energy is as contagious as it is potentially dangerous.",
+                pyrokinesis: "Pyrokinesis:",
+                pyrokinesisDesc: "Generation and complete control over flame - from a spark to a raging fire.",
+                heatWaves: "Heat Waves:",
+                heatWavesDesc: "Creating powerful streams of heat capable of melting metals or drying up moisture.",
+                fireShields: "Fire Shields:",
+                fireShieldsDesc: "Forming protective barriers of flame that reflect physical and magical attacks.",
+                energyBurst: "Energy Burst:",
+                energyBurstDesc: "Enhancing one's own physical and magical abilities through the internal energy of fire.",
+                illusions: "Illusions:",
+                illusionsDesc: "Creating shimmering, deceptive images using light and heat.",
+                
+                detailEarthTitle: "Element of Earth & Plants",
+                detailEarthDesc: "Earth is the foundation, stability, growth, and abundance. Its magic is associated with strength, endurance, and the life force of nature. Those who wield this element are reliable, patient, and have a deep connection to the natural world.",
+                geokinesis: "Geokinesis:",
+                geokinesisDesc: "Control over earth elements – stones, soil, minerals. Creating barriers, earth traps, shaping the terrain.",
+                phytokinesis: "Phytokinesis:",
+                phytokinesisDesc: "Control over plants – accelerating their growth, manipulating vines, roots, and branches for defense or attack.",
+                healing: "Healing:",
+                healingDesc: "Using the life energy of the earth and plants to restore health and heal wounds.",
+                strengthEnhancement: "Strength Enhancement:",
+                strengthEnhancementDesc: "Granting objects or oneself incredible hardness and stability.",
+                animation: "Animation:",
+                animationDesc: "Temporarily animating earth elements (stones, plants) to create helpers.",
+
+                detailIceTitle: "Element of Ice & Snow",
+                detailIceDesc: "Ice is tranquility, protection, purity, and crystallization. Its magic allows stopping movement, freezing matter, and creating beautiful but dangerous structures. Ice mages possess composure and precision.",
+                cryokinesis: "Cryokinesis:",
+                cryokinesisDesc: "Generation and control over ice and snow – creating snow whirlwinds, ice spikes, ice walls.",
+                freezing: "Freezing:",
+                freezingDesc: "The ability to instantly lower the temperature, freezing objects or slowing down opponents.",
+                iceConstructs: "Ice Constructs:",
+                iceConstructsDesc: "Forming complex and durable structures from ice for defense or offense.",
+                heatAbsorption: "Heat Absorption:",
+                heatAbsorptionDesc: "Using cold to deplete an opponent's energy or extinguish fire.",
+                camouflage: "Camouflage:",
+                camouflageDesc: "Blending with a snowy landscape, creating frost mists for concealment.",
+
+                detailLightTitle: "Element of Light",
+                detailLightDesc: "Light is purity, truth, healing, and enlightenment. This element brings clarity, protects from darkness, and restores harmony. Light mages are bearers of hope, capable of banishing evil and granting healing.",
+                luminokinesis: "Luminokinesis:",
+                luminokinesisDesc: "Generation and complete control of light – from a soft glow to blinding flashes.",
+                lightHealing: "Healing:",
+                lightHealingDesc: "The ability to restore life forces, heal wounds, and cleanse from negative effects.",
+                detection: "Detection:",
+                detectionDesc: "Dispelling illusions, revealing hidden objects or creatures with bright light.",
+                lightConstructs: "Light Constructs:",
+                lightConstructsDesc: "Creating 'solid' objects or barriers from concentrated light.",
+                flight: "Flight:",
+                flightDesc: "The ability to soar and move in the air using the internal energy of light.",
+
+                detailWindTitle: "Element of Wind",
+                detailWindDesc: "Wind is freedom, speed, change, and unseen force. It is everywhere, and its magic allows influencing flows of energy and information. Those who wield this element are light and elusive, masters of maneuver and strategy.",
+                aerokinesis: "Aerokinesis:",
+                aerokinesisDesc: "Control of wind and air currents – from a light breeze to destructive hurricanes.",
+                levitation: "Flight and Levitation:",
+                levitationDesc: "The ability to soar and move in the air without support from the ground, as well as lifting others into the air.",
+                teleportation: "Teleportation:",
+                teleportationDesc: "Instantaneous movement over significant distances.",
+                airBarriers: "Air Barriers:",
+                airBarriersDesc: "Creating invisible but strong shields of compressed air.",
+                invisibility: "Invisibility:",
+                invisibilityDesc: "The ability to merge with the environment, becoming completely unnoticeable.",
+
+                detailMistTitle: "Element of Mist & Gas",
+                detailMistDesc: "Mist and Gas is the element of stealth, variability, and control over space. It allows manipulation of the smallest particles, making its wielder elusive and dangerous. Mages of Mist and Gas are masters of deception and surprise attacks.",
+                mistInvisibility: "Invisibility:",
+                mistInvisibilityDesc: "Surrounds oneself with mist/gas to refract light, becoming invisible or distorted.",
+                mistShield: "Shield/Barrier:",
+                mistShieldDesc: "Condenses mist/gas to form temporary protective barriers.",
+                slowing: "Slowing:",
+                slowingDesc: "Creates a thick fog that reduces visibility and slows down opponents.",
+                poisoning: "Poisoning/Suffocation:",
+                poisoningDesc: "Creates suffocating or poisonous gases.",
+                mistTeleportation: "Teleportation:",
+                mistTeleportationDesc: "Instantly transforms into a cloud of mist, moves quickly, and materializes.",
+
+                detailShadowTitle: "Element of Shadow (or Darkness)",
+                detailShadowDesc: "Shadow is stealth, secrets, absorption, and potential. It is not evil, but represents the absence of light, which gives it unique opportunities for manipulating perception and space. Those who wield this element are masters of intrigue and deception.",
+                shadowControl: "Shadow Control:",
+                shadowControlDesc: "Manipulation of existing shadows to create false, deceptive images or temporary shadow clones.",
+                lightAbsorption: "Light Absorption:",
+                lightAbsorptionDesc: "Creating zones of complete darkness where light does not penetrate, hiding everything inside.",
+                shadowTeleportation: "Shadow Teleportation:",
+                shadowTeleportationDesc: "Instantaneous movement from one shadow to another, regardless of distance.",
+                shadowIllusions: "Illusions:",
+                shadowIllusionsDesc: "Creating realistic illusions based on disorientation, distortion of light and shadow, to deceive the opponent's senses.",
+                shadowAttacks: "Attacks:",
+                shadowAttacksDesc: "Using concentrated shadow to create attacking clots or enhance physical attacks.",
+
+                detailTimeTitle: "Element of Time",
+                detailTimeDesc: "The Element of Time is the highest form of control, balance, and eternity. It is not directly related to natural elements but is a fundamental force of the universe. The wielders of this element are rare and powerful beings, destined to maintain order in the universe.",
+                timeManipulation: "Time Manipulation:",
+                timeManipulationDesc: "The unique ability to slow, accelerate, or even stop time for individual objects or entire areas.",
+                timeTravel: "Time Travel:",
+                timeTravelDesc: "Moving to the past or future, although such actions always carry the risk of temporal paradoxes.",
+                timelineVision: "Timeline Vision:",
+                timelineVisionDesc: "The ability to view different future and past event options related to specific actions.",
+                continuumProtection: "Continuum Protection:",
+                continuumProtectionDesc: "Preventing and correcting disturbances in the time stream.",
+                restoration: "Restoration:",
+                restorationDesc: "The ability to 'roll back' events for a short period to correct a mistake or prevent a disaster.",
+
+                detailArtifactsTitle: "Artifacts",
+                detailArtifactsDesc: "Artifacts are powerful items created by ancient mages, gods, or nature itself. They carry concentrated elemental energy and grant their owners unique abilities beyond ordinary magical talents.",
+                exampleArtifacts: "Example Artifacts:",
+                windCrystal: "Wind Crystal:",
+                windCrystalDesc: "Allows the owner to control air currents for accelerated movement or creating protective shields.",
+                eternityShield: "Shield of Eternity:",
+                eternityShieldDesc: "A time artifact that can briefly stop or slow time to protect the owner from attacks.",
+                flameBlade: "Blade of Flame:",
+                flameBladeDesc: "A sword imbued with fire energy that enhances physical attacks, dealing additional fire damage.",
+                protectionScroll: "Scroll of Protection:",
+                protectionScrollDesc: "An ancient artifact containing a spell that creates a powerful barrier of the earth element, impenetrable to physical attacks.",
+
+                abilityRankingTitle: "Select difficulty rating:",
+                mostDifficult: "Most Difficult",
+                medium: "Medium",
+                basic: "Basic",
+                selectDifficultyPrompt: "Select a difficulty category to see the ability ranking.",
+
+                elementRankingTitle: "Element Ranking",
+                elementRankingDesc: "In the world of magic, each element possesses limitless power and potential. None is weaker than another; their 'power' simply manifests differently. This rating shows not superiority, but <b>mastery difficulty</b> at all stages.",
+                selectElementDifficultyPrompt: "Select a difficulty category to see the element ranking.",
+
+                supportTitle: "Support",
+                supportDesc: "If you have any questions, suggestions, or find an error, our support team is always ready to help. Contact us using the details below.",
+                contactUs: "Contact Us:",
+                email: "Email:",
+                telegram: "Telegram:",
+                feedbackForm: "Feedback Form:",
+                feedbackFormDesc: "Fill out our form, and we will respond within 24 hours.",
+                
+                mapTitle: "Interactive Map",
+                mapSubtitle: "Click on a world to see the detailed map",
+                backToMap: "Back to Map",
+                enemy: "Enemy:",
+                worldsData: {
+                    'living-earth': { name: 'Living Earth', detailedImage: 'https://i.postimg.cc/76d3q1Rj/Living-Island.png', description: `A world where nature has its own mind and power. Ancient, wise giant trees, whose forests glow with a soft, green light, intertwine with majestic mountains of shining crystals. Mysterious underground caves lead to the planet's heart, filled with pure energy. Main enemies: <span class="enemy-link" data-enemy-id="каменные големы">stone golems</span>, <span class="enemy-link" data-enemy-id="ожившие корни деревьев">living tree roots</span>, <span class="enemy-link" data-enemy-id="элементали земли">earth elementals</span>, <span class="enemy-link" data-enemy-id="древесные элементали">treant elementals</span>, <span class="enemy-link" data-enemy-id="кристаллические пауки">crystal spiders</span>.` },
+                    'eternal-flame-1': { name: 'Eternal Flame', detailedImage: 'https://i.postimg.cc/1Xw1BQNX/Eternal-Flame.png', description: `A world constantly engulfed in heat and flame. The sky here is always covered in ash, and the air shimmers with heat. Streams of molten lava flow like rivers, carving out new landscapes. Life here exists in the most extreme forms, adapting to the continuous fiery storm. Main enemies: <span class="enemy-link" data-enemy-id="огненные элементали">fire elementals</span>, <span class="enemy-link" data-enemy-id="лавовые скорпионы">lava scorpions</span>, <span class="enemy-link" data-enemy-id="фениксы-охотники">hunter phoenixes</span>, <span class="enemy-link" data-enemy-id="огненные драконы">fire dragons</span>, <span class="enemy-link" data-enemy-id="пироманты-отступники">renegade pyromancers</span>.` },
+                    'eternal-flame-2': { name: 'Eternal Flame', detailedImage: 'https://i.postimg.cc/1Xw1BQNX/Eternal-Flame.png', description: `A world constantly engulfed in heat and flame. The sky here is always covered in ash, and the air shimmers with heat. Streams of molten lava flow like rivers, carving out new landscapes. Life here exists in the most extreme forms, adapting to the continuous fiery storm. Main enemies: <span class="enemy-link" data-enemy-id="огненные элементали">fire elementals</span>, <span class="enemy-link" data-enemy-id="лавовые скорпионы">lava scorpions</span>, <span class="enemy-link" data-enemy-id="фениксы-охотники">hunter phoenixes</span>, <span class="enemy-link" data-enemy-id="огненные драконы">fire dragons</span>, <span class="enemy-link" data-enemy-id="пироманты-отступники">renegade pyromancers</span>.` },
+                    'floating-islands': { name: 'Floating Islands', detailedImage: 'https://i.postimg.cc/4xC8f0Yw/Gemini-Generated-Image-xtzqimxtzqimxtzq.png', description: `A kingdom consisting of hundreds of islands that float freely in the sky. Below them lies an endless void, and above them, a crystal-clear sky. You can travel between the islands on invisible magical bridges, but strong winds and treacherous air currents make it dangerous. Main enemies: <span class="enemy-link" data-enemy-id="воздушные элементали">air elementals</span>, <span class="enemy-link" data-enemy-id="химеры">chimeras</span>, <span class="enemy-link" data-enemy-id="небесные стражи">celestial guardians</span>, <span class="enemy-link" data-enemy-id="гарпии">harpies</span>, <span class="enemy-link" data-enemy-id="штормовые духи">storm spirits</span>.` },
+                    'icy-silence': { name: 'Icy Silence', detailedImage: 'https://i.postimg.cc/66jMjSh5/Icy-Silence.png', description: `A world where everything is frozen in time, covered in eternal ice and snow. The cold here is so intense it can freeze even magic. Majestic ice spires and crystal caves that reflect the light create a mesmerizing but deadly beauty. Main enemies: <span class="enemy-link" data-enemy-id="ледяные големы">ice golems</span>, <span class="enemy-link" data-enemy-id="морозные духи">frost spirits</span>, <span class="enemy-link" data-enemy-id="снежные лисы">snow foxes</span>, <span class="enemy-link" data-enemy-id="ледяные элементали">ice elementals</span>, <span class="enemy-link" data-enemy-id="снежные великаны">snow giants</span>.` },
+                    'celestial-radiance': { name: 'Celestial Radiance', detailedImage: 'https://i.postimg.cc/3rCGSDC8/Celeststial-Radiance.png', description: `A world bathed in pure, healing light. Every particle here is filled with radiance and peace. However, this world is threatened by relentless, living shadows that slowly consume the radiance and turn it into emptiness. Travelers here must not only survive but also actively fight the darkness, restoring the lost light. Main enemies: <span class="enemy-link" data-enemy-id="теневые создания">shadow creatures</span>, <span class="enemy-link" data-enemy-id="пожиратели света">light eaters</span>, <span class="enemy-link" data-enemy-id="тёмные аватара">dark avatars</span>, <span class="enemy-link" data-enemy-id="призрачные хищники">spectral predators</span>, <span class="enemy-link" data-enemy-id="поглотители души">soul eaters</span>.` },
+                    'eternal-night': { name: 'Eternal Night', detailedImage: 'https://i.postimg.cc/bN12DSdc/Eternal-Night.png', description: `A world plunged into deep, impenetrable shadow. There is no sun here, only the dim glow of stars and luminous mushrooms that create ghostly paths. The local inhabitants have adapted to life in the dark, becoming invisible or using their own glow to hunt. Main enemies: <span class="enemy-link" data-enemy-id="теневые создания">shadow creatures</span>, <span class="enemy-link" data-enemy-id="призраки">ghosts</span>, <span class="enemy-link" data-enemy-id="ночные рыцари">night knights</span>, <span class="enemy-link" data-enemy-id="кошмары">nightmares</span>, <span class="enemy-link" data-enemy-id="вампиры">vampires</span>.` },
+                    'misty-dreams': { name: 'Misty Dreams', detailedImage: 'https://placehold.co/800x600/95a5a6/1c2826?text=Misty+Dreams', description: `A place where reality and illusions merge into one. A constant, thick fog changes the outlines of the landscape, turning trees into castles and rivers into paths of clouds. It is very difficult for travelers to navigate here, and they risk getting lost forever in the labyrinth of their own dreams. Main enemies: <span class="enemy-link" data-enemy-id="туманные существа">mist creatures</span>, <span class="enemy-link" data-enemy-id="химеры">chimeras</span>, <span class="enemy-link" data-enemy-id="иллюзорные звери">illusory beasts</span>, <span class="enemy-link" data-enemy-id="фантомные стражи">phantom guardians</span>, <span class="enemy-link" data-enemy-id="сирены">sirens</span>.` },
+                    'temporal-continuum': { name: 'Temporal Continuum', detailedImage: 'https://placehold.co/800x600/8e44ad/ecf0f1?text=Temporal+Continuum', description: `A mysterious dimension where time flows according to its own laws. Some areas are frozen in the past, others are ahead of the present. Traveling here requires special caution: one wrong step can send you back or forward by centuries. Main enemies: <span class="enemy-link" data-enemy-id="существа, способные управлять временем">time-controlling creatures</span>, <span class="enemy-link" data-enemy-id="темпоральные призраки">temporal ghosts</span>, <span class="enemy-link" data-enemy-id="хроно-хищники">chrono predators</span>, <span class="enemy-link" data-enemy-id="призраки прошлого">ghosts of the past</span>, <span class="enemy-link" data-enemy-id="парадоксы времени">time paradoxes</span>.` },
+                },
+                enemiesData: {
+                    'каменные големы': { name: 'Stone Golem', info: 'These giant creatures, made of living rock, possess incredible strength and resistance to physical damage. Their weak spot is magical attacks and strikes on the crystalline growths on their bodies.' },
+                    'ожившие корни деревьев': { name: 'Living Tree Roots', info: 'Cunning and fast, they can emerge from the ground and entangle their opponents. The best tactic is to use fire to destroy them quickly.' },
+                    'элементали земли': { name: 'Earth Elemental', info: 'Creatures of pure earth element. They can summon rocks and cause small earthquakes. They are vulnerable to water and air attacks.' },
+                    'древесные элементали': { name: 'Treant Elemental', info: 'These creatures, woven from vines and leaves, blend in with the forest. They can attack with branches and summon wild animals for help. Fire and cold are their main weaknesses.' },
+                    'кристаллические пауки': { name: 'Crystal Spider', info: 'Huge spiders with carapaces of shimmering crystals. They weave invisible webs and attack from ambush. Their bites inflict not only physical but also magical damage.' },
+                    'огненные элементали': { name: 'Fire Elemental', info: 'Hot and fast creatures capable of throwing fireballs. They can be defeated using ice or water spells.' },
+                    'лавовые скорпионы': { name: 'Lava Scorpion', info: 'Venomous creatures that live in lava. Their shell is incredibly tough, but their poisonous stinger can be used against them if attacked with water magic.' },
+                    'фениксы-охотники': { name: 'Hunter Phoenix', info: 'These predatory birds, made of flame, soar over the landscape and attack from the air. They can restore health by rising from the ashes, so they must be destroyed in a single blow.' },
+                    'огненные драконы': { name: 'Fire Dragon', info: 'The apex predators of the Eternal Flame. Their fiery breath can burn entire villages. To defeat them, you need to attack when they are gathering energy for an attack and use ice magic.' },
+                    'пироманты-отступники': { name: 'Renegade Pyromancer', info: 'Human mages who have been driven mad by the power of fire. They can summon fire golems and create walls of fire. The best defense is anti-magic spells.' },
+                    'воздушные элементали': { name: 'Air Elemental', info: 'Invisible and swift creatures. They can create strong gusts of wind that knock people off their feet. The best way to fight them is to use earth or electricity magic.' },
+                    'химеры': { name: 'Chimera', info: 'Creatures assembled from parts of different animals. Their attacks are unpredictable as they can use both physical strength and magic. You need to be prepared for any attack.' },
+                    'небесные стражи': { name: 'Celestial Guardian', info: 'Ethereal beings that guard ancient artifacts on the islands. They can become invisible and attack with energy bolts. They can only be detected by traces of magical radiance.' },
+                    'гарпии': { name: 'Harpy', info: 'Half-woman, half-bird creatures with sharp claws and a piercing scream that can disorient opponents. They attack in flocks, so you need to be careful.' },
+                    'штормовые духи': { name: 'Storm Spirit', info: 'Bolts of energy that can cause lightning and tornadoes. They are very dangerous in open spaces. The best tactic is to hide from them or use earth magic.' },
+                    'ледяные големы': { name: 'Ice Golem', info: 'Slow but very strong creatures made of ice. They can freeze opponents and create ice walls. Fire and heat are their main weaknesses.' },
+                    'морозные духи': { name: 'Frost Spirit', info: 'Ghostly creatures that drain heat from their opponents. They are very elusive but can be temporarily weakened with light spells.' },
+                    'снежные лисы': { name: 'Snow Fox', info: 'Fast and cunning predators that blend in with their surroundings. Their bites carry a venom that slows down opponents. You need to be very attentive to spot them.' },
+                    'ледяные элементали': { name: 'Ice Elemental', info: 'These creatures, made of pure water frozen in mid-air, can throw ice shards and create spikes. They are vulnerable to fire.' },
+                    'снежные великаны': { name: 'Snow Giant', info: 'Huge, hairy creatures that live in the mountains. They can cause avalanches and throw huge boulders. You need to attack them from a distance.' },
+                    'теневые создания': { name: 'Shadow Creature', info: 'Living shadows that can change their shape and pass through objects. They can only be damaged by strong light or fire spells.' },
+                    'пожиратели света': { name: 'Light Eater', info: 'These creatures absorb the light around them, leaving complete darkness in their wake. You need to act quickly before they deprive you of your light source.' },
+                    'тёмные аватара': { name: 'Dark Avatar', info: 'Embodiments of darkness. They can cast curses and control the minds of their opponents. They are very strong, so they can only be defeated with powerful light magic.' },
+                    'призрачные хищники': { name: 'Spectral Predator', info: 'Invisible hunters that stalk their prey. They can only be detected by the shimmering of the air. You need to use special weapons or spells.' },
+                    'поглотители души': { name: 'Soul Eater', info: 'Magical creatures that suck the life force out of their opponents. They can be very dangerous, so you need to keep your distance from them.' },
+                    'призраки': { name: 'Ghost', info: 'Incorporeal beings that can pass through walls. They can only be damaged with special weapons or spells designed to fight the undead.' },
+                    'ночные рыцари': { name: 'Night Knight', info: 'Undead who guard ancient ruins. They are clad in black armor and armed with blades that can inflict magical damage.' },
+                    'кошмары': { name: 'Nightmare', info: 'These creatures, made of fear and pain, can take any form. They can attack an opponent\'s mind and cause hallucinations.' },
+                    'вампиры': { name: 'Vampire', info: 'Fast and strong creatures that can drain blood from their opponents. They are very vulnerable to sunlight and silver.' },
+                    'туманные существа': { name: 'Mist Creature', info: 'These creatures, woven from mist, can change their shape and hide from their opponents. They can only be defeated with spells that dispel illusions.' },
+                    'иллюзорные звери': { name: 'Illusory Beast', info: 'Animals created from illusions. They can take any form and attack their opponents with their fangs and claws.' },
+                    'фантомные стражи': { name: 'Phantom Guardian', info: 'Invisible defenders of ancient artifacts. They can summon ghosts and other creatures to their aid.' },
+                    'сирены': { name: 'Siren', info: 'Half-fish, half-woman creatures that sing beautiful songs. Their voices can confuse and lure travelers into traps.' },
+                    'существа, способные управлять временем': { name: 'Time Warden', info: 'These mysterious creatures can slow down or speed up time around them. The only way to defeat them is to be faster and smarter than they are.' },
+                    'темпоральные призраки': { name: 'Temporal Ghost', info: 'Ghostly beings that are reflections from the past. They can disappear and reappear at any moment. To fight them, you need to use time-stabilizing spells.' },
+                    'хроно-хищники': { name: 'Chrono Predator', info: 'Predators that hunt creatures that travel through time. They can teleport and attack suddenly.' },
+                    'призраки прошлого': { name: 'Ghost of the Past', info: 'These creatures are reflections from the past that can return to the present. They can be very strong, so you need to be prepared for any attack.' },
+                    'парадоксы времени': { name: 'Time Paradox', info: 'These creatures are anomalies that can distort reality and create time loops. They can only be defeated with powerful magic.' }
+                }
+            }
+        };
+
+        function applyLanguage(lang) {
+            currentLanguage = lang;
+            document.documentElement.lang = lang;
+            document.querySelectorAll('[data-lang-key]').forEach(el => {
+                const key = el.getAttribute('data-lang-key');
+                if (languageData[lang] && languageData[lang][key]) {
+                    el.innerHTML = languageData[lang][key];
+                }
+            });
+            localStorage.setItem('selectedLanguage', lang);
+            
+            document.getElementById('lang-ru').classList.toggle('active', lang === 'ru');
+            document.getElementById('lang-en').classList.toggle('active', lang === 'en');
+
+            if (currentDetailView) {
+                showDetails(currentDetailView, true);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const themeToggleBtn = document.getElementById('theme-toggle');
+            const htmlTag = document.documentElement;
+
+            if (themeToggleBtn) {
+                const currentTheme = localStorage.getItem('theme');
+                if (currentTheme === 'dark' || (!currentTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                    htmlTag.classList.add('dark');
+                    themeToggleBtn.textContent = '🌙';
+                } else {
+                    htmlTag.classList.remove('dark');
+                    themeToggleBtn.textContent = '☀️';
+                }
+                themeToggleBtn.addEventListener('click', () => {
+                    htmlTag.classList.toggle('dark');
+                    localStorage.setItem('theme', htmlTag.classList.contains('dark') ? 'dark' : 'light');
+                    themeToggleBtn.textContent = htmlTag.classList.contains('dark') ? '🌙' : '☀️';
+                });
+            }
+
+            const savedLang = localStorage.getItem('selectedLanguage') || 'ru';
+            applyLanguage(savedLang);
+
+            document.getElementById('lang-ru').addEventListener('click', (e) => {
+                e.preventDefault();
+                applyLanguage('ru');
+            });
+            document.getElementById('lang-en').addEventListener('click', (e) => {
+                e.preventDefault();
+                applyLanguage('en');
+            });
+        });
+
+        function getDetailsContent(lang) {
+            const langPack = languageData[lang];
+            return {
+            'Огонь': `
+                <div class="flex items-center mb-4">
+                    <span class="text-2xl mr-3 text-red-500">🔥</span>
+                    <h3 class="text-2xl font-bold">${langPack.detailFireTitle}</h3>
+                </div>
+                <p class="text-gray-600 dark:text-gray-300 mb-4">${langPack.detailFireDesc}</p>
+                <div class="mt-6">
+                    <h4 class="text-xl font-bold mb-2">${langPack.keyAbilities}</h4>
+                    <div class="space-y-2">
+                        <div class="flex items-start"><span class="text-xl mr-2 text-red-500">🔥</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.pyrokinesis}</span> ${langPack.pyrokinesisDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-red-500">🔥</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.heatWaves}</span> ${langPack.heatWavesDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-red-500">🔥</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.fireShields}</span> ${langPack.fireShieldsDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-red-500">🔥</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.energyBurst}</span> ${langPack.energyBurstDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-red-500">🔥</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.illusions}</span> ${langPack.illusionsDesc}</p></div>
+                    </div>
+                </div>`,
+            'Земля': `
+                <div class="flex items-center mb-4">
+                    <span class="text-2xl mr-3 text-green-500">🌱</span>
+                    <h3 class="text-2xl font-bold">${langPack.detailEarthTitle}</h3>
+                </div>
+                <p class="text-gray-600 dark:text-gray-300 mb-4">${langPack.detailEarthDesc}</p>
+                <div class="mt-6">
+                    <h4 class="text-xl font-bold mb-2">${langPack.keyAbilities}</h4>
+                    <div class="space-y-2">
+                        <div class="flex items-start"><span class="text-xl mr-2 text-green-500">🌍</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.geokinesis}</span> ${langPack.geokinesisDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-green-500">🌿</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.phytokinesis}</span> ${langPack.phytokinesisDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-green-500">🌱</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.healing}</span> ${langPack.healingDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-green-500">💪</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.strengthEnhancement}</span> ${langPack.strengthEnhancementDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-green-500">🔄</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.animation}</span> ${langPack.animationDesc}</p></div>
+                    </div>
+                </div>`,
+            'Лед': `
+                <div class="flex items-center mb-4">
+                    <span class="text-2xl mr-3 text-sky-400">❄️</span>
+                    <h3 class="text-2xl font-bold">${langPack.detailIceTitle}</h3>
+                </div>
+                <p class="text-gray-600 dark:text-gray-300 mb-4">${langPack.detailIceDesc}</p>
+                <div class="mt-6">
+                    <h4 class="text-xl font-bold mb-2">${langPack.keyAbilities}</h4>
+                    <div class="space-y-2">
+                        <div class="flex items-start"><span class="text-xl mr-2 text-sky-400">🥶</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.cryokinesis}</span> ${langPack.cryokinesisDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-sky-400">🧊</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.freezing}</span> ${langPack.freezingDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-sky-400">🏰</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.iceConstructs}</span> ${langPack.iceConstructsDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-sky-400">⬇️</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.heatAbsorption}</span> ${langPack.heatAbsorptionDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-sky-400">👻</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.camouflage}</span> ${langPack.camouflageDesc}</p></div>
+                    </div>
+                </div>`,
+            'Свет': `
+                <div class="flex items-center mb-4">
+                    <span class="text-2xl mr-3 text-amber-500">☀️</span>
+                    <h3 class="text-2xl font-bold">${langPack.detailLightTitle}</h3>
+                </div>
+                <p class="text-gray-600 dark:text-gray-300 mb-4">${langPack.detailLightDesc}</p>
+                <div class="mt-6">
+                    <h4 class="text-xl font-bold mb-2">${langPack.keyAbilities}</h4>
+                    <div class="space-y-2">
+                        <div class="flex items-start"><span class="text-xl mr-2 text-amber-500">✨</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.luminokinesis}</span> ${langPack.luminokinesisDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-amber-500">💖</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.lightHealing}</span> ${langPack.lightHealingDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-amber-500">💡</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.detection}</span> ${langPack.detectionDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-amber-500">🚧</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.lightConstructs}</span> ${langPack.lightConstructsDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-amber-500">🚀</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.flight}</span> ${langPack.flightDesc}</p></div>
+                    </div>
+                </div>`,
+            'Ветер': `
+                <div class="flex items-center mb-4">
+                    <span class="text-2xl mr-3 text-blue-500">🌬️</span>
+                    <h3 class="text-2xl font-bold">${langPack.detailWindTitle}</h3>
+                </div>
+                <p class="text-gray-600 dark:text-gray-300 mb-4">${langPack.detailWindDesc}</p>
+                <div class="mt-6">
+                    <h4 class="text-xl font-bold mb-2">${langPack.keyAbilities}</h4>
+                    <div class="space-y-2">
+                        <div class="flex items-start"><span class="text-xl mr-2 text-blue-500">💨</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.aerokinesis}</span> ${langPack.aerokinesisDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-blue-500">🚀</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.levitation}</span> ${langPack.levitationDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-blue-500">🌌</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.teleportation}</span> ${langPack.teleportationDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-blue-500">🛡️</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.airBarriers}</span> ${langPack.airBarriersDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-blue-500">👻</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.invisibility}</span> ${langPack.invisibilityDesc}</p></div>
+                    </div>
+                </div>`,
+            'Туман': `
+                <div class="flex items-center mb-4">
+                    <span class="text-2xl mr-3 text-slate-400">🌫️</span>
+                    <h3 class="text-2xl font-bold">${langPack.detailMistTitle}</h3>
+                </div>
+                <p class="text-gray-600 dark:text-gray-300 mb-4">${langPack.detailMistDesc}</p>
+                <div class="mt-6">
+                    <h4 class="text-xl font-bold mb-2">${langPack.keyAbilities}</h4>
+                    <div class="space-y-2">
+                        <div class="flex items-start"><span class="text-xl mr-2 text-slate-400">💨</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.mistInvisibility}</span> ${langPack.mistInvisibilityDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-slate-400">🚧</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.mistShield}</span> ${langPack.mistShieldDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-slate-400">🐌</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.slowing}</span> ${langPack.slowingDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-slate-400">😵</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.poisoning}</span> ${langPack.poisoningDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-slate-400">🚀</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.mistTeleportation}</span> ${langPack.mistTeleportationDesc}</p></div>
+                    </div>
+                </div>`,
+            'Тень': `
+                <div class="flex items-center mb-4">
+                    <span class="text-2xl mr-3 text-gray-600 dark:text-gray-400">🌑</span>
+                    <h3 class="text-2xl font-bold">${langPack.detailShadowTitle}</h3>
+                </div>
+                <p class="text-gray-600 dark:text-gray-300 mb-4">${langPack.detailShadowDesc}</p>
+                <div class="mt-6">
+                    <h4 class="text-xl font-bold mb-2">${langPack.keyAbilities}</h4>
+                    <div class="space-y-2">
+                        <div class="flex items-start"><span class="text-xl mr-2 text-gray-600 dark:text-gray-400">👻</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.shadowControl}</span> ${langPack.shadowControlDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-gray-600 dark:text-gray-400">⬇️</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.lightAbsorption}</span> ${langPack.lightAbsorptionDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-gray-600 dark:text-gray-400">🚀</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.shadowTeleportation}</span> ${langPack.shadowTeleportationDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-gray-600 dark:text-gray-400">😵</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.shadowIllusions}</span> ${langPack.shadowIllusionsDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-gray-600 dark:text-gray-400">💥</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.shadowAttacks}</span> ${langPack.shadowAttacksDesc}</p></div>
+                    </div>
+                </div>`,
+            'Время': `
+                <div class="flex items-center mb-4">
+                    <span class="text-2xl mr-3 text-purple-500">⏳</span>
+                    <h3 class="text-2xl font-bold">${langPack.detailTimeTitle}</h3>
+                </div>
+                <p class="text-gray-600 dark:text-gray-300 mb-4">${langPack.detailTimeDesc}</p>
+                <div class="mt-6">
+                    <h4 class="text-xl font-bold mb-2">${langPack.keyAbilities}</h4>
+                    <div class="space-y-2">
+                        <div class="flex items-start"><span class="text-xl mr-2 text-purple-500">🕰️</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.timeManipulation}</span> ${langPack.timeManipulationDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-purple-500">🚀</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.timeTravel}</span> ${langPack.timeTravelDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-purple-500">🔮</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.timelineVision}</span> ${langPack.timelineVisionDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-purple-500">🛡️</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.continuumProtection}</span> ${langPack.continuumProtectionDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-purple-500">⏪</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.restoration}</span> ${langPack.restorationDesc}</p></div>
+                    </div>
+                </div>`,
+            'Артефакты': `
+                <div class="flex items-center mb-4">
+                    <span class="text-2xl mr-3 text-green-700">🔮</span>
+                    <h3 class="text-2xl font-bold">${langPack.detailArtifactsTitle}</h3>
+                </div>
+                <p class="text-gray-600 dark:text-gray-300 mb-4">${langPack.detailArtifactsDesc}</p>
+                <div class="mt-6">
+                    <h4 class="text-xl font-bold mb-2">${langPack.exampleArtifacts}</h4>
+                    <div class="space-y-2">
+                        <div class="flex items-start"><span class="text-xl mr-2 text-green-700">💎</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.windCrystal}</span> ${langPack.windCrystalDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-green-700">🛡️</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.eternityShield}</span> ${langPack.eternityShieldDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-green-700">🗡️</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.flameBlade}</span> ${langPack.flameBladeDesc}</p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-green-700">📜</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.protectionScroll}</span> ${langPack.protectionScrollDesc}</p></div>
+                    </div>
+                </div>`,
+            'Рейтинг Способностей': `
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-2xl font-bold">${langPack.abilityRankingTitle}</h3>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <button class="ranking-option-btn bg-red-500" onclick="showRanking('most-difficult')">${langPack.mostDifficult}</button>
+                    <button class="ranking-option-btn bg-orange-500" onclick="showRanking('medium')">${langPack.medium}</button>
+                    <button class="ranking-option-btn bg-emerald-500" onclick="showRanking('basic')">${langPack.basic}</button>
+                </div>
+                <div id="ranking-result-container" class="mt-8">
+                    <p class="text-gray-500 dark:text-gray-400 text-center text-lg italic">${langPack.selectDifficultyPrompt}</p>
+                </div>`,
+            'Рейтинг Стихий': `
+                <div class="flex items-center mb-6">
+                    <span class="text-3xl mr-3 text-violet-600">⭐</span>
+                    <h3 class="text-2xl font-bold">${langPack.elementRankingTitle}</h3>
+                </div>
+                <p class="text-gray-600 dark:text-gray-300 mb-6">${langPack.elementRankingDesc}</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <button class="ranking-option-btn bg-red-500" onclick="showElementRanking('most-difficult')">${langPack.mostDifficult}</button>
+                    <button class="ranking-option-btn bg-orange-500" onclick="showElementRanking('medium')">${langPack.medium}</button>
+                    <button class="ranking-option-btn bg-emerald-500" onclick="showElementRanking('basic')">${langPack.basic}</button>
+                </div>
+                <div id="element-ranking-result-container" class="mt-8">
+                    <p class="text-gray-500 dark:text-gray-400 text-center text-lg italic">${langPack.selectElementDifficultyPrompt}</p>
+                </div>`,
+            'Поддержка': `
+                <div class="flex items-center mb-4">
+                    <span class="text-2xl mr-3 text-cyan-500">🎧</span>
+                    <h3 class="text-2xl font-bold">${langPack.supportTitle}</h3>
+                </div>
+                <p class="text-gray-600 dark:text-gray-300 mb-4">${langPack.supportDesc}</p>
+                <div class="mt-6">
+                    <h4 class="text-xl font-bold mb-2">${langPack.contactUs}</h4>
+                    <div class="space-y-2">
+                        <div class="flex items-start"><span class="text-xl mr-2 text-gray-500 dark:text-gray-400">📧</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.email}</span> <a href="mailto:helpmagicworld@gmail.com" class="text-blue-500 dark:text-blue-400 hover:underline">helpmagicworld@gmail.com</a></p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-gray-500 dark:text-gray-400">✈️</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.telegram}</span><br /><a href="https://t.me/HelpMW_bot" class="text-blue-500 dark:text-blue-400 hover:underline">@HelpMW_bot</a><br /><a href="https://t.me/Zynqf" class="text-blue-500 dark:text-blue-400 hover:underline">@Zynqf</a></p></div>
+                        <div class="flex items-start"><span class="text-xl mr-2 text-gray-500 dark:text-gray-400">📝</span><p class="text-gray-700 dark:text-gray-200"><span class="font-bold">${langPack.feedbackForm}</span> ${langPack.feedbackFormDesc}</p></div>
+                    </div>
+                </div>`,
+            'Карта': `
+                <div id="main-view" class="container mx-auto max-w-7xl">
+                    <header class="text-center mb-8 sm:mb-12">
+                        <h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold mb-2 text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-600">${langPack.mapTitle}</h1>
+                        <p class="text-md sm:text-lg text-gray-400">${langPack.mapSubtitle}</p>
+                    </header>
+                    <div id="map-container" class="relative">
+                        <img id="main-map-image" src="https://i.postimg.cc/G3fYDjqf/Nexus.png" alt="Общая карта миров">
+                        <div data-world-id="icy-silence" class="hotspot" style="top: 15%; left: 12%; width: 15%; height: 25%; transform: rotate(90deg);"></div>
+                        <div data-world-id="floating-islands" class="hotspot" style="top: 11.5%; left: 40.25%; width: 19.5%; height: 26%;"></div>
+                        <div data-world-id="celestial-radiance" class="hotspot" style="top: 15%; left: 70%; width: 15%; height: 25%; transform: rotate(90deg);"></div>
+                        <div data-world-id="eternal-night" class="hotspot" style="top: 40%; left: 5%; width: 15%; height: 20%;"></div>
+                        <div data-world-id="eternal-flame-1" class="hotspot" style="top: 35%; left: 28%; width: 14%; height: 25%; transform: rotate(90deg);"></div>
+                        <div data-world-id="eternal-flame-2" class="hotspot" style="top: 35%; left: 58%; width: 14%; height: 25%; transform: rotate(90deg);"></div>
+                        <div data-world-id="misty-dreams" class="hotspot" style="top: 40%; left: 80.5%; width: 15%; height: 20%;"></div>
+                        <div data-world-id="living-earth" class="hotspot" style="top: 58.2%; left: 22.5%; width: 20%; height: 25%;"></div>
+                        <div data-world-id="temporal-continuum" class="hotspot" style="top: 57.5%; left: 59%; width: 17%; height: 25%; transform: rotate(90deg);"></div>
+                    </div>
+                </div>
+                <div id="detail-view" class="hidden flex flex-col items-center justify-center p-4">
+                    <div class="container mx-auto max-w-4xl bg-gray-800 p-6 sm:p-8 rounded-3xl shadow-lg border border-gray-700">
+                        <button id="back-button" class="mb-6 flex items-center space-x-2 text-purple-400 hover:text-purple-300 transition">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clipRule="evenodd" /></svg>
+                            <span>${langPack.backToMap}</span>
+                        </button>
+                        <h1 id="detail-title" class="text-3xl sm:text-4xl md:text-5xl font-extrabold mb-4 text-center text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-600"></h1>
+                        <div class="flex flex-col items-center">
+                            <img id="detail-image" src="" alt="" class="w-full h-auto rounded-xl shadow-md border border-gray-600 mb-6" />
+                            <p id="detail-description" class="text-lg text-gray-300 leading-relaxed text-center"></p>
+                        </div>
+                        <div id="enemy-details" class="hidden mt-6 p-4 bg-gray-700 rounded-lg">
+                            <h3 class="text-xl font-bold mb-2 text-purple-300">${langPack.enemy} <span id="enemy-name"></span></h3>
+                            <p id="enemy-info" class="text-gray-400"></p>
+                        </div>
+                    </div>
+                </div>`,
+            };
+        }
+
+        const contentContainer = document.getElementById('detail-content-container');
+
+        function showDetails(elementName, forceUpdate = false) {
+            currentDetailView = elementName;
+            const details = getDetailsContent(currentLanguage);
+
+            const render = () => {
+                contentContainer.innerHTML = details[elementName] || `<p>${languageData[currentLanguage].selectElementPrompt}</p>`;
+                if (elementName === 'Карта') {
+                    initializeMap();
+                }
+            };
+
+            if (forceUpdate) {
+                render();
+            } else {
+                contentContainer.style.opacity = 0;
+                setTimeout(() => {
+                    render();
+                    contentContainer.style.opacity = 1;
+                }, 300);
+            }
+        }
+
+        function getAbilityRankingContent(lang) {
+            const langPack = languageData[lang];
+            // In a real app, you would create translation keys for all this content.
+            // For brevity here, we'll use the Russian text and add English placeholders.
+            return {
+                'most-difficult': `<div class="p-6 rounded-3xl bg-red-100 dark:bg-red-800 border-red-500 dark:border-red-400 border-2"><div class="flex items-center mb-4"><span class="text-3xl mr-3">🔴</span><h4 class="text-xl font-bold text-red-500 dark:text-red-300">${langPack.mostDifficult}</h4></div><p class="text-gray-600 dark:text-gray-300 mb-4">Эти способности требуют невероятного контроля, понимания пространства, материи или энергии, и, возможно, даже изменения фундаментальных законов физики. Они выходят за рамки простого управления стихиями и представляют высшее мастерство.</p><ul class="list-disc list-inside space-y-2 text-gray-700 dark:text-gray-200 pl-4"><li><span class="font-bold">Телепортация, Невидимость:</span> (независимо от стихии)</li><li><span class="font-bold">Манипуляция пространством-временем:</span> (например, создание карманных измерений)</li><li><span class="font-bold">Полное преобразование материи:</span> (например, превращение одного элемента в другой)</li><li><span class="font-bold">Контроль над гравитацией:</span> (например, создание черных дым, изменение веса объектов)</li><li><span class="font-bold">Время:</span> Путешествия во времени, изменение хода событий на глобальном уровне, создание временных парадоксов.</li><li><span class="font-bold">Стихийные катаклизмы:</span> Глобальные метели, землетрясения, извержения вулканов и т.д.</li></ul></div>`,
+                'medium': `<div class="p-6 rounded-3xl bg-orange-100 dark:bg-orange-800 border-orange-500 dark:border-orange-400 border-2"><div class="flex items-center mb-4"><span class="text-3xl mr-3">🟠</span><h4 class="text-xl font-bold text-orange-500 dark:text-orange-300">${langPack.medium}</h4></div><p class="text-gray-600 dark:text-gray-300 mb-4">Эти способности выходят за рамки базовых действий, требуя определённого уровня мастерства, точности или комбинации движений. Они позволяют оказывать значительное, но не катастрофическое воздействие.</p><ul class="list-disc list-inside space-y-2 text-gray-700 dark:text-gray-200 pl-4"><li><span class="font-bold">Полет:</span> (перемещение по воздуху, левитация, независимость от стихии)</li><li><span class="font-bold">Ветер:</span> Создание локализованных сильных ветров, левитация нескольких средних объектов, создание воздушных щитов.</li><li><span class="font-bold">Огонь:</span> Создание огненных шаров, воспламенение объектов на расстоянии, контроль над существующим пламенем.</li><li><span class="font-bold">Земля/Природа:</span> Поднятие небольших земляных стен, перемещение валунов, создание небольших оползней, ускорение роста растений, управление лозами или корнями.</li><li><span class="font-bold">Лед/Снег:</span> Замораживание небольших участков, создание ледяных конструкций (оружия, барьеров), понижение температуры в помещении, создание снежных фигур или барьеров.</li><li><span class="font-bold">Свет:</span> Создание ярких вспышек, фокусировка света в луч, создание простых световых иллюзий.</li><li><span class="font-bold">Тьма/Тень:</span> Создание небольших зон тени, временное ослепление, создание простых теневых копий, манипуляции существующими тенями.</li><li><span class="font-bold">Туман/Газы:</span> Генерация плотного тумана в помещении, создание несмертельных газовых завес, изменение плотности воздуха.</li><li><span class="font-bold">Время:</span> Легкое замедление времени для себя, кратковременное ускорение восприятия.</li><li><span class="font-bold">Щиты:</span> (энергетические, элементарные)</li></ul></div>`,
+                'basic': `<div class="p-6 rounded-3xl bg-emerald-100 dark:bg-emerald-800 border-emerald-500 dark:border-emerald-400 border-2"><div class="flex items-center mb-4"><span class="text-3xl mr-3">🟢</span><h4 class="text-xl font-bold text-emerald-500 dark:text-emerald-300">${langPack.basic}</h4></div><p class="text-gray-600 dark:text-gray-300 mb-4">Эти способности являются основными, интуитивными или требуют минимальных усилий и контроля. Они позволяют оказывать незначительное, но полезное воздействие на окружающую среду и являются фундаментом для более сложных приемов.</p><ul class="list-disc list-inside space-y-2 text-gray-700 dark:text-gray-200 pl-4"><li><span class="font-bold">Ветер:</span> Простые дуновения ветра, легкое покачивание предметов, создание небольших вихрей.</li><li><span class="font-bold">Огонь:</span> Генерация искры, зажигание свечи, нагревание рук.</li><li><span class="font-bold">Земля/Природа:</span> Сдвиг горстки земли, перемещение камешков, ощущение вибраций в земле, легкое ускорение роста мелких растений.</li><li><span class="font-bold">Лед/Снег:</span> Создание крошечных льдинок, слегка охлаждать поверхность.</li><li><span class="font-bold">Свет:</span> Создание слабого свечения, небольшое затемнение/осветление источника света.</li><li><span class="font-bold">Тьма/Тень:</span> Создание небольшой, временной тени, делание объекта чуть темнее.</li><li><span class="font-bold">Туман/Газы:</span> Создание лёгкой дымки, изменение запаха воздуха, выдувание небольших облачков.</li><li><span class="font-bold">Время:</span> Легкое замедление времени для себя, кратковременное ускорение восприятия.</li><li><span class="font-bold">Щиты:</span> (энергетические, элементарные)</li></ul></div>`
+            };
+        }
+
+        function getElementRankingContent(lang) {
+            const langPack = languageData[lang];
+            return {
+                'most-difficult': `<div class="p-6 bg-red-100 dark:bg-red-800 rounded-2xl border-2 border-red-400"><div class="flex items-center mb-3"><span class="text-2xl mr-2">👑</span><h4 class="text-xl font-bold text-red-600 dark:text-red-300">${langPack.mostDifficult}</h4></div><p class="text-gray-700 dark:text-gray-300 mb-2">Эти стихии требуют глубокого понимания не только магии, но и фундаментальных законов мироздания. Их сила лежит в манипуляции абстрактными концепциями. Маги, работающие с ними, должны обладать исключительным интеллектом, концентрацией и тонким чувством баланса, чтобы не нарушить сам ход реальности. Их потенциал огромен, но и риск несопоставим с другими стихиями.</p><ul class="list-disc list-inside space-y-1 text-gray-800 dark:text-gray-100 ml-4"><li><span class="font-semibold">Время:</span> Манипуляция самим ходом событий.</li><li><span class="font-semibold">Тень:</span> Искажение пространства, скрытность и поглощение.</li><li><span class="font-semibold">Ветер:</span> Скорость, свобода и контроль над пространством.</li></ul></div>`,
+                'medium': `<div class="p-6 bg-orange-100 dark:bg-orange-800 rounded-2xl border-2 border-orange-400"><div class="flex items-center mb-3"><span class="text-2xl mr-2">⚡</span><h4 class="text-xl font-bold text-orange-600 dark:text-orange-300">${langPack.medium}</h4></div><p class="text-gray-700 dark:text-gray-300 mb-2">Это классические, динамичные стихии. Их принципы интуитивно понятны, но их огромный потенциал требует серьезного контроля, чтобы избежать разрушительных последствий. Их сила — в чистой энергии и масштабе. Ошибки при работе с ними могут привести к серьезным повреждениям.</p><ul class="list-disc list-inside space-y-1 text-gray-800 dark:text-gray-100 ml-4"><li><span class="font-semibold">Огонь:</span> Чистая, разрушительная энергия и сила.</li><li><span class="font-semibold">Лед:</span> Стабильность, защита и заморозка.</li><li><span class="font-semibold">Свет:</span> Создание и исцеление, работа с чистой энергией.</li></ul></div>`,
+                'basic': `<div class="p-6 bg-emerald-100 dark:bg-emerald-800 rounded-2xl border-2 border-emerald-400"><div class="flex items-center mb-3"><span class="text-2xl mr-2">🌱</span><h4 class="text-xl font-bold text-emerald-600 dark:text-emerald-300">${langPack.basic}</h4></div><p class="text-gray-700 dark:text-gray-300 mb-2">Эти стихии наиболее тесно связаны с материальным миром, что делает их идеальной отправной точкой для магов. Их принципы легко понять, а результаты их магии можно увидеть и потрогать. Их сила — в стабильности, созидании и обмане чувств.</p><ul class="list-disc list-inside space-y-1 text-gray-800 dark:text-gray-100 ml-4"><li><span class="font-semibold">Земля:</span> Прочность, выносливость и целительство.</li><li><span class="font-semibold">Туман:</span> Скрытность, иллюзии и манипуляция.</li></ul></div>`
+            };
+        }
+
+        function showRanking(difficulty) {
+            const rankingResultContainer = document.getElementById('ranking-result-container');
+            const content = getAbilityRankingContent(currentLanguage);
+            if (content[difficulty]) {
+                rankingResultContainer.innerHTML = content[difficulty];
+            }
+        }
+
+        function showElementRanking(difficulty) {
+            const elementRankingResultContainer = document.getElementById('element-ranking-result-container');
+            const content = getElementRankingContent(currentLanguage);
+            if (content[difficulty]) {
+                elementRankingResultContainer.innerHTML = content[difficulty];
+            }
+        }
+        
+        function initializeMap() {
+            const mainView = document.getElementById('main-view');
+            const detailView = document.getElementById('detail-view');
+            const backButton = document.getElementById('back-button');
+            const worldsData = languageData[currentLanguage].worldsData;
+            const enemiesData = languageData[currentLanguage].enemiesData;
+
+            const showDetailView = (worldId) => {
+                const world = worldsData[worldId];
+                const detailTitle = document.getElementById('detail-title');
+                const detailImage = document.getElementById('detail-image');
+                const detailDescription = document.getElementById('detail-description');
+                const enemyDetailsPanel = document.getElementById('enemy-details');
+                if (world) {
+                    detailTitle.textContent = world.name;
+                    detailImage.src = world.detailedImage;
+                    detailImage.alt = `Map of ${world.name}`;
+                    detailDescription.innerHTML = world.description;
+                    enemyDetailsPanel.classList.add('hidden');
+                    mainView.classList.add('hidden');
+                    detailView.classList.remove('hidden');
+                    detailView.querySelectorAll('.enemy-link').forEach(link => {
+                        link.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            const enemyId = link.getAttribute('data-enemy-id');
+                            showEnemyDetails(enemyId);
+                        });
+                    });
+                }
+            };
+            
+            const showEnemyDetails = (enemyId) => {
+                const enemy = enemiesData[enemyId];
+                const enemyDetailsPanel = document.getElementById('enemy-details');
+                const enemyName = document.getElementById('enemy-name');
+                const enemyInfo = document.getElementById('enemy-info');
+                if (enemy) {
+                    enemyName.textContent = enemy.name;
+                    enemyInfo.textContent = enemy.info;
+                    enemyDetailsPanel.classList.remove('hidden');
+                } else {
+                    enemyDetailsPanel.classList.add('hidden');
+                }
+            };
+
+            const showMainView = () => {
+                detailView.classList.add('hidden');
+                mainView.classList.remove('hidden');
+            };
+
+            if (mainView) {
+                mainView.querySelectorAll('.hotspot').forEach(hotspot => {
+                    hotspot.addEventListener('click', () => {
+                        const worldId = hotspot.getAttribute('data-world-id');
+                        showDetailView(worldId);
+                    });
+                });
+            }
+            if (backButton) {
+                backButton.addEventListener('click', showMainView);
+            }
+        }
+    </script>
+</body>
+</html>
